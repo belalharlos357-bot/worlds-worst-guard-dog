@@ -1,28 +1,29 @@
-"""World's Worst Guard Dog: 把随仓的 entry.png 复制到 /output/entry.png（仅标准库）。
-
-画面由 draw.py（PIL 程序化绘制，1024x1024 无字卡通）生成后随仓发货，
-沙盒无 PIL 依赖风险；main.py 只做复制。
-"""
+# 入口：把同目录的参赛图复制到输出目录
 import os
 import shutil
+from pathlib import Path
 
-# 输出文件名固定为 entry.png（比赛要求 1024x1024 PNG，≤1MiB）
+# 参赛图文件名，源与目标共用同一常量
 ENTRY_NAME = "entry.png"
 
 
-def main() -> None:
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, ENTRY_NAME)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+def main():
+    # 源图固定取脚本所在目录，避免受启动路径影响
+    source = Path(__file__).resolve().parent / ENTRY_NAME
+    # 输出目录优先读环境变量，未设则用默认 /output
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+    target = out_dir / ENTRY_NAME
     try:
-        os.makedirs(out_dir, exist_ok=True)
-        dst = os.path.join(out_dir, ENTRY_NAME)
-        shutil.copyfile(src, dst)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        # 源与目标是同一文件时跳过复制
+        if source.resolve() != target.resolve():
+            shutil.copyfile(source, target)
     except OSError:
-        dst = os.path.join(os.getcwd(), ENTRY_NAME)
-        if os.path.abspath(dst) != os.path.abspath(src):
-            shutil.copyfile(src, dst)
-    print(dst)
+        # 主输出目录不可写时，回退到当前工作目录
+        target = Path.cwd() / ENTRY_NAME
+        if source.resolve() != target.resolve():
+            shutil.copyfile(source, target)
+    print(target)
 
 
 if __name__ == "__main__":
